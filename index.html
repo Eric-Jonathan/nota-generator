@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#4a4a4c">
+  <title>Generator Faktur</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- =====================================================
+       HALAMAN 1: DETAIL FAKTUR
+       ===================================================== -->
+  <section class="view view-form" id="viewDetail">
+    <header class="topbar">
+      <span class="brand"><span class="brand-icon"><i class="bi bi-receipt"></i></span>Generator Faktur</span>
+      <span class="step">1/3</span>
+    </header>
+    <div class="scroll">
+      <div class="pad">
+        <div class="sheet-group">Pelanggan &amp; Faktur</div>
+        <div class="row g-3 mb-4">
+          <div class="col-12">
+            <label class="form-label" for="inCustomer">Kepada</label>
+            <input type="text" class="form-control" id="inCustomer" data-field="customer" placeholder="Nama pelanggan" autocomplete="off">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fInvoiceNo">No. Faktur</label>
+            <input type="text" class="form-control" id="fInvoiceNo" data-field="invoiceNo" placeholder="INV/2026/11/001">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fDate">Tanggal</label>
+            <input type="date" class="form-control" id="fDate" data-field="date">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fPaid">Sudah Dibayar</label>
+            <div class="input-group">
+              <span class="input-group-text">Rp</span>
+              <input type="text" inputmode="numeric" class="form-control money" id="fPaid" data-field="paid" placeholder="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet-group">Toko &amp; Pembayaran</div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Logo</label>
+            <div class="d-flex align-items-center gap-3">
+              <div class="logo-thumb"><img id="logoThumb" alt="Logo"></div>
+              <div class="d-flex flex-column gap-1 align-items-start">
+                <label class="btn btn-sm btn-outline-secondary mb-0">
+                  <i class="bi bi-upload me-1"></i>Ganti logo
+                  <input type="file" accept="image/*" id="logoInput" hidden>
+                </label>
+                <button type="button" class="btn btn-sm btn-link text-secondary p-0" id="btnLogoReset">Pakai logo default</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fPhone">No. Telepon</label>
+            <input type="text" inputmode="tel" class="form-control" id="fPhone" data-field="phone">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fBank">Bank</label>
+            <input type="text" class="form-control" id="fBank" data-field="bank">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fAccount">No. Rekening</label>
+            <input type="text" inputmode="numeric" class="form-control" id="fAccount" data-field="account">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="fAccName">Atas Nama</label>
+            <input type="text" class="form-control" id="fAccName" data-field="accountName">
+          </div>
+        </div>
+        <p class="small text-secondary mt-3 mb-0"><i class="bi bi-cloud-check me-1"></i>Tersimpan otomatis di browser ini.</p>
+
+        <div class="actionbar">
+          <button type="button" class="btn btn-main flex-grow-1" id="btnNext">Lanjut isi item<i class="bi bi-arrow-right ms-2"></i></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       HALAMAN 2: ITEM
+       ===================================================== -->
+  <section class="view view-form" id="viewItems" hidden>
+
+    <header class="topbar">
+      <button type="button" class="btn btn-top" id="btnBackDetail"><i class="bi bi-arrow-left"></i><span>Kembali</span></button>
+      <span class="brand">Item Faktur</span>
+      <span class="step">2/3</span>
+    </header>
+
+    <!-- Area list: scrollable -->
+    <div class="scroll" id="listScroll">
+      <div class="pad">
+        <div class="list-head">
+          <span class="fw-semibold">Daftar Item <span class="badge rounded-pill text-bg-secondary ms-1" id="itemCount">0</span></span>
+          <span class="list-total">Total <strong id="formTotal">Rp0</strong></span>
+        </div>
+
+        <div id="itemList" aria-live="polite"></div>
+
+        <div class="empty" id="emptyState">
+          <i class="bi bi-inbox"></i>
+          <div class="fw-semibold">Belum ada item</div>
+          <div class="small">Isi barang di bawah, lalu tekan <b>Tambah</b>.</div>
+        </div>
+
+      <!-- Input: tepat di bawah list -->
+      <form class="composer" id="composer" autocomplete="off" novalidate>
+        <div class="edit-bar" id="editBar" hidden>
+          <span><i class="bi bi-pencil-square me-1"></i>Mengedit item <b id="editNo">01</b></span>
+          <button type="button" class="btn btn-link btn-sm p-0" id="btnCancelEdit">Batal</button>
+        </div>
+        <div class="cgrid">
+          <div class="c-name">
+            <label class="form-label" for="inName">Nama Barang</label>
+            <input type="text" class="form-control" id="inName" placeholder="cth: Kaos polos size M" enterkeyhint="next">
+          </div>
+          <div class="c-note">
+            <label class="form-label" for="inNote">Keterangan <span class="text-secondary fw-normal">(opsional)</span></label>
+            <input type="text" class="form-control" id="inNote" placeholder="cth: warna, ukuran" enterkeyhint="next">
+          </div>
+          <div class="c-price">
+            <label class="form-label" for="inPrice">Harga per Pcs</label>
+            <div class="input-group">
+              <span class="input-group-text">Rp</span>
+              <input type="text" inputmode="numeric" class="form-control" id="inPrice" placeholder="0" enterkeyhint="next">
+            </div>
+          </div>
+          <div class="c-qty">
+            <label class="form-label" for="inQty">Qty</label>
+            <input type="text" inputmode="decimal" class="form-control" id="inQty" placeholder="1" enterkeyhint="next">
+          </div>
+          <div class="c-unit">
+            <label class="form-label" for="inUnit">Satuan</label>
+            <input type="text" class="form-control" id="inUnit" placeholder="Buah" list="unitList" enterkeyhint="done">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-main w-100" id="btnAdd"><i class="bi bi-plus-lg me-1"></i><span>Tambah</span></button>
+      </form>
+
+      <div class="actionbar">
+        <button type="button" class="btn btn-ghost" id="btnReset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset Faktur</button>
+        <button type="button" class="btn btn-main flex-grow-1" id="btnGenerate"><i class="bi bi-file-earmark-text me-1"></i>Generate</button>
+      </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- =====================================================
+       HALAMAN 3: PREVIEW
+       ===================================================== -->
+  <section class="view view-preview" id="viewPreview" hidden>
+    <header class="topbar">
+      <button type="button" class="btn btn-top" id="btnBack"><i class="bi bi-arrow-left"></i><span>Kembali</span></button>
+      <div class="zoom" role="group" aria-label="Zoom preview">
+        <button type="button" class="btn btn-top btn-top-icon" id="zoomOut" aria-label="Perkecil"><i class="bi bi-dash-lg"></i></button>
+        <button type="button" class="btn btn-top zoom-val" id="zoomVal" aria-label="Zoom pas layar">100%</button>
+        <button type="button" class="btn btn-top btn-top-icon" id="zoomIn" aria-label="Perbesar"><i class="bi bi-plus-lg"></i></button>
+      </div>
+
+    </header>
+
+    <div class="scroll preview-body">
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-sizer" id="sizer"><div class="preview-scaler" id="scaler">
+
+          <!-- ===== FAKTUR (persis desain asli) ===== -->
+          <div class="page" id="invoice">
+            <div class="content">
+              <div class="header">
+                <div class="logo"><img id="invLogo" alt="Logo"></div>
+                <div class="title" id="invTitle"></div>
+              </div>
+
+              <div class="info">
+                <div class="to">
+                  <div class="lbl">Kepada</div>
+                  <div class="name" id="invCustomer"></div>
+                  <div class="rule"></div>
+                </div>
+                <div class="right">
+                  <div class="kv">
+                    <div class="r"><span>No. Faktur</span><span>:</span><span id="invNo"></span></div>
+                    <div class="r"><span>Tanggal</span><span>:</span><span id="invDate"></span></div>
+                    <div class="r"><span>Batas Waktu</span><span>:</span><span id="invDue"></span></div>
+                  </div>
+                  <div class="kv">
+                    <div class="head">Cara Pembayaran</div>
+                    <div class="r"><span>Bank</span><span>:</span><span id="invBank"></span></div>
+                    <div class="r"><span>No. Rekening</span><span>:</span><span id="invAccount"></span></div>
+                    <div class="r"><span>Atas Nama</span><span>:</span><span id="invAccountName"></span></div>
+                  </div>
+                </div>
+              </div>
+
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th class="desc">Deskripsi</th>
+                    <th class="price">Harga</th>
+                    <th class="qty">Kuantitas</th>
+                    <th class="amt">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody id="invRows"></tbody>
+              </table>
+
+              <div class="summary">
+                <div class="due">
+                  <div class="lbl">Sisa Tagihan</div>
+                  <div class="amt" id="invRemaining"></div>
+                </div>
+                <div class="tot">
+                  <div class="trow"><span>Subtotal</span><span id="invSubtotal"></span></div>
+                  <div class="trow"><span>Sudah Dibayar</span><span id="invPaid"></span></div>
+                  <div class="grand"><span>TOTAL</span><span id="invTotal"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="foot">
+              <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>
+              <span id="invPhone"></span>
+            </div>
+            <div class="band"></div>
+          </div>
+          <!-- ===== /FAKTUR ===== -->
+
+        </div></div>
+      </div>
+    </div>
+
+    <div class="actionbar">
+      <button type="button" class="btn btn-main flex-grow-1" id="btnPdf"><i class="bi bi-filetype-pdf me-1"></i>Save as PDF</button>
+      <div class="dropup flex-grow-1 d-flex">
+        <button type="button" class="btn btn-ghost flex-grow-1" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-image me-1"></i>Save as PNG/JPG
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><button class="dropdown-item py-2" type="button" id="btnPng"><i class="bi bi-filetype-png me-2"></i>Simpan sebagai PNG</button></li>
+          <li><button class="dropdown-item py-2" type="button" id="btnJpg"><i class="bi bi-filetype-jpg me-2"></i>Simpan sebagai JPG</button></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <datalist id="unitList">
+    <option value="Buah"><option value="Pcs"><option value="Kg"><option value="Lusin"><option value="Pack"><option value="Set">
+  </datalist>
+
+  <!-- Toast -->
+  <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3">
+    <div id="toast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite">
+      <div class="d-flex align-items-center">
+        <div class="toast-body" id="toastMsg"></div>
+        <button type="button" class="btn btn-sm btn-link text-warning fw-semibold" id="toastUndo" hidden>Urungkan</button>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay saat export -->
+  <div class="busy" id="busy"><div class="spinner-border text-light"></div><div>Menyiapkan file…</div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="js/logo-default.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
