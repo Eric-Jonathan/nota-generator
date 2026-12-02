@@ -295,17 +295,25 @@
     fillFields(); renderItems(); renderPreview(); save();
     go('');                                  // kembali ke halaman 1 untuk pelanggan baru
     toast('Faktur direset');
+    refreshNumber();
   });
 
   /* ---------- Navigasi 2 halaman (pakai hash supaya tombol Back HP jalan) ---------- */
-  const views = { '': $('#viewDetail'), '#items': $('#viewItems'), '#preview': $('#viewPreview') };
+  const DB = window.DB || { enabled: false };
+  const views = {
+    '': $('#viewDetail'), '#items': $('#viewItems'), '#preview': $('#viewPreview'),
+    '#history': $('#viewHistory'), '#login': $('#viewLogin'),
+  };
   const scrollPos = {};
   let current = '';
   let inApp = false;                                    // true setelah pindah halaman lewat tombol
 
   function route() {
     let want = location.hash in views ? location.hash : '';
+    if (DB.enabled && !DB.session) want = '#login';          // wajib login dulu
+    else if (want === '#login') want = '';
     if (want === '#preview' && !state.items.length) want = '#items';
+    if (want === '#history') renderHistory();
     scrollPos[current] = window.scrollY;
     current = want;
     Object.entries(views).forEach(([k, el]) => { el.hidden = k !== want; });
@@ -325,11 +333,101 @@
 
   $('#btnNext').addEventListener('click', () => go('items'));
   $('#btnBackDetail').addEventListener('click', () => back(''));
-  $('#btnGenerate').addEventListener('click', () => {
+  $('#btnGenerate').addEventListener('click', async () => {
     if (!state.items.length) { toast('Tambah minimal 1 item dulu'); inName.focus(); return; }
+    const btn = $('#btnGenerate');
+    btn.disabled = true;
+    await saveToDb();                                    // simpan riwayat (gagal pun tetap lanjut ke preview)
+    btn.disabled = false;
     go('preview');
   });
   $('#btnBack').addEventListener('click', () => back('#items'));
+
+  /* ---------- Database: riwayat faktur ---------- */
+  const errMsg = (e) => (e && e.message) || 'tidak diketahui';
+
+  // nomor faktur berikutnya (INV/tahun/bulan/NNN) — hanya kalau faktur masih kosong
+  async function refreshNumber() {
+    if (!DB.enabled || !DB.session || state.items.length) return;
+    try {
+      const t = todayISO();
+      state.invoiceNo = await DB.nextNumber(`INV/${t.slice(0, 4)}/${t.slice(5, 7)}/`);
+      fillFields(); renderPreview();
+    } catch (e) { console.warn('nomor faktur:', e); }
+  }
+
+  async function saveToDb() {
+    if (!DB.enabled) return;
+    try {
+      await DB.save({
+        invoiceNo: state.invoiceNo, customer: state.customer, date: state.date,
+        paid: toNum(state.paid), total: subtotal(), items: state.items,
+      });
+      toast('Tersimpan di riwayat');
+    } catch (e) {
+      console.error(e);
+      toast('Gagal simpan riwayat: ' + errMsg(e));
+    }
+  }
+
+  const histList = $('#histList');
+  async function renderHistory() {
+    histList.innerHTML = '<div class="text-center text-secondary py-4"><div class="spinner-border spinner-border-sm"></div></div>';
+    $('#histEmpty').hidden = true;
+    try {
+      const rows = await DB.list();
+      $('#histEmpty').hidden = rows.length > 0;
+      histList.innerHTML = rows.map((r) => `
+        <div class="hist-card" data-id="${esc(r.id)}">
+          <div class="hist-top">
+            <span class="hist-no">${esc(r.invoice_no)}</span>
+            <span class="hist-total">${rupiah(toNum(r.total))}</span>
+          </div>
+          <div class="hist-meta">${esc(r.customer) || '<i>tanpa nama</i>'} · ${fmtDate(r.invoice_date)} · ${(r.items || []).length} item</div>
+          <div class="hist-actions">
+            <button type="button" class="btn btn-sm text-danger" data-hact="del"><i class="bi bi-trash3 me-1"></i>Hapus</button>
+            <button type="button" class="btn btn-sm" data-hact="open"><i class="bi bi-box-arrow-up-right me-1"></i>Buka</button>
+          </div>
+        </div>`).join('');
+      histList._rows = rows;
+    } catch (e) {
+      histList.innerHTML = `<div class="text-danger small">Gagal memuat riwayat: ${esc(errMsg(e))}</div>`;
+    }
+  }
+  histList.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-hact]');
+    if (!btn) return;
+    const id = btn.closest('.hist-card').dataset.id;
+    const row = (histList._rows || []).find((r) => r.id === id);
+    if (!row) return;
+    if (btn.dataset.hact === 'open') {
+      state = { ...state, customer: row.customer, invoiceNo: row.invoice_no, date: row.invoice_date,
+        paid: toNum(row.paid), items: row.items || [] };
+      editIdx = -1;
+      fillFields(); renderItems(); renderPreview();
+      go('items');
+    } else if (confirm(`Hapus faktur ${row.invoice_no} dari riwayat?`)) {
+      try { await DB.remove(id); toast('Faktur dihapus'); renderHistory(); }
+      catch (err) { toast('Gagal hapus: ' + errMsg(err)); }
+    }
+  });
+  $('#btnHistory').addEventListener('click', () => go('history'));
+  $('#btnHistBack').addEventListener('click', () => back(''));
+  $('#btnLogout').addEventListener('click', () => { if (confirm('Keluar dari akun?')) DB.signOut(); });
+
+  // login
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#loginErr'), btn = $('#btnLogin');
+    err.hidden = true; btn.disabled = true;
+    try { await DB.signIn($('#loginEmail').value.trim(), $('#loginPass').value); $('#loginPass').value = ''; }
+    catch (ex) { err.textContent = /invalid/i.test(errMsg(ex)) ? 'Email atau password salah.' : 'Gagal masuk: ' + errMsg(ex); err.hidden = false; }
+    btn.disabled = false;
+  });
+  if (DB.enabled) {
+    $('#btnHistory').hidden = false;
+    DB.onAuth(() => { route(); refreshNumber(); });
+  }
 
   /* ---------- Preview scaling ---------- */
   const wrap = $('#previewWrap');
@@ -470,6 +568,7 @@
   fillFields();
   renderItems();
   renderPreview();
-  route();
+  if (DB.enabled) DB.ready.then(() => { route(); refreshNumber(); });
+  else route();
   document.fonts?.ready.then(fitPreview);
 })();
