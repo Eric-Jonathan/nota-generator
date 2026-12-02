@@ -343,6 +343,7 @@
     go('preview');
   });
   $('#btnBack').addEventListener('click', () => back('#items'));
+  $$('[data-home]').forEach((b) => b.addEventListener('click', () => go('')));
 
   /* ---------- Database: riwayat faktur ---------- */
   const errMsg = (e) => (e && e.message) || 'tidak diketahui';
@@ -406,7 +407,7 @@
         paid: toNum(row.paid), items: row.items || [] };
       editIdx = -1;
       fillFields(); renderItems(); renderPreview();
-      go('items');
+      go('');                                // mulai dari header (halaman 1)
     } else if (confirm(`Hapus faktur ${row.invoice_no} dari riwayat?`)) {
       try { await DB.remove(id); toast('Faktur dihapus'); renderHistory(); }
       catch (err) { toast('Gagal hapus: ' + errMsg(err)); }
@@ -532,12 +533,14 @@
     const c = await capture(3);
     download(c.toDataURL('image/png'), baseName() + '.png');
     toast('PNG berhasil disimpan');
+    go('');                                  // selesai → kembali ke halaman awal
   }));
 
   $('#btnJpg').addEventListener('click', () => run(async () => {
     const c = await capture(3);
     download(c.toDataURL('image/jpeg', 0.95), baseName() + '.jpg');
     toast('JPG berhasil disimpan');
+    go('');                                  // selesai → kembali ke halaman awal
   }));
 
   $('#btnPdf').addEventListener('click', () => run(async () => {
@@ -551,6 +554,7 @@
     pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, w, h);
     pdf.save(baseName() + '.pdf');
     toast('PDF berhasil disimpan');
+    go('');                                  // selesai → kembali ke halaman awal
   }));
 
   /* ---------- Toast (opsional tombol Urungkan) ---------- */

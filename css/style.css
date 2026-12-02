@@ -187,6 +187,7 @@ body {
 .preview-scaler { position: absolute; top: 0; left: 0; width: 794px; transform-origin: top left; }
 .preview-body { background: #ddd9d3; overflow: auto; touch-action: pan-x pan-y; }   /* pinch ditangani JS */
 .zoom { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 380px) { .view-preview #btnBack span { display: none; } .view-preview #btnBack { width: 44px; justify-content: center; padding: 0; } }
 .zoom-val { min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; }
 .toast-container { max-width: 100vw; }
 .toast { max-width: calc(100vw - 24px); }
