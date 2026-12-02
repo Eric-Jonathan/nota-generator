@@ -30,11 +30,16 @@
     },
     signOut: () => sb.auth.signOut(),
 
-    // prefix mis. "INV/2026/12/" → "INV/2026/12/003" (nomor terbesar bulan itu + 1)
+    // Lanjut dari faktur yang terakhir dibuat: terakhir 012 → 013 (tidak reset tiap bulan).
+    // prefix mis. "INV/2026/12/" dipakai untuk bagian depan nomor baru.
     async nextNumber(prefix) {
-      const rows = check(await sb.from('invoices').select('invoice_no').like('invoice_no', prefix + '%'));
-      const max = rows.reduce((m, r) => Math.max(m, parseInt(r.invoice_no.slice(prefix.length), 10) || 0), 0);
-      return prefix + String(max + 1).padStart(3, '0');
+      const rows = check(await sb.from('invoices').select('invoice_no').order('created_at', { ascending: false }).limit(500));
+      const used = new Set(rows.map((r) => r.invoice_no));
+      const m = rows.length ? /(\d+)\D*$/.exec(rows[0].invoice_no) : null;
+      const width = Math.max(3, m ? m[1].length : 3);
+      let n = m ? parseInt(m[1], 10) + 1 : 1;
+      while (used.has(prefix + String(n).padStart(width, '0'))) n++;   // jangan sampai menimpa nomor yang sudah ada
+      return prefix + String(n).padStart(width, '0');
     },
 
     // nomor sama = diperbarui, bukan duplikat

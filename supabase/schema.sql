@@ -14,6 +14,11 @@ create table if not exists public.invoices (
   unique (user_id, invoice_no)
 );
 
+-- Izin dasar untuk user yang sudah login (project Supabase baru tidak memberi ini otomatis).
+-- Tanpa ini muncul error "permission denied for table invoices". anon sengaja tidak diberi izin.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.invoices to authenticated;
+
 -- Hanya pemilik baris yang boleh baca/tulis (data faktur tidak terbuka untuk umum)
 alter table public.invoices enable row level security;
 

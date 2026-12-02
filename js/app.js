@@ -335,6 +335,7 @@
   $('#btnBackDetail').addEventListener('click', () => back(''));
   $('#btnGenerate').addEventListener('click', async () => {
     if (!state.items.length) { toast('Tambah minimal 1 item dulu'); inName.focus(); return; }
+    if (DB.enabled && !state.invoiceNo.trim()) { toast('Isi No. Faktur dulu di halaman 1'); return; }
     const btn = $('#btnGenerate');
     btn.disabled = true;
     await saveToDb();                                    // simpan riwayat (gagal pun tetap lanjut ke preview)
